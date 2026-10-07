@@ -159,6 +159,36 @@ select,input[type=text],input[type=number],input[type=date]{border:1px solid var
 .diff{border-radius:12px;padding:12px 14px;margin:10px 0;font-size:15px}
 .diff.ok{background:var(--ok-soft);color:var(--ok)} .diff.bad{background:var(--danger-soft);color:var(--danger)} .diff.more{background:var(--warn-soft);color:var(--warn)}
 
+/* pedidos e balcão */
+.senha{font-size:64px;font-weight:500;line-height:1;margin:6px 0 4px;color:var(--brand-ink)}
+.ostrip{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.ostrip span{font-size:13px;padding:4px 10px;border-radius:20px;background:var(--surface);border:1px solid var(--line)}
+.ostrip span.rd{background:var(--ok-soft);color:var(--ok);border-color:transparent;font-weight:500}
+.msg{display:flex;gap:10px;align-items:center;background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14.5px}
+.msg b{font-weight:500;flex:1}
+.msg button{border:0;background:none;color:inherit;font-size:13px;text-decoration:underline}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+@media (max-width:760px){.board{grid-template-columns:minmax(0,1fr)}}
+.col h2{display:flex;align-items:center;gap:8px}
+.col h2 .c{font-size:12px;font-weight:500;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:0 8px}
+.ord{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;box-shadow:var(--shadow)}
+.ord.novo{border-left:4px solid var(--warn)} .ord.prep{border-left:4px solid var(--brand)} .ord.pronto{border-left:4px solid var(--ok)}
+.ord .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ord .n{font-size:26px;font-weight:500}
+.ord .nm{font-size:14px;color:var(--muted)}
+.ord .tm{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.ord ul{list-style:none;margin:8px 0 10px;display:grid;gap:3px}
+.ord li{font-size:15px}
+.ord li b{font-weight:500;display:inline-block;min-width:26px}
+.ord li .pp{font-size:11.5px;color:var(--brand-ink);background:var(--brand-soft);border-radius:6px;padding:0 6px;margin-left:4px}
+.empty{color:var(--muted);font-size:14px;padding:14px;border:1px dashed var(--line);border-radius:12px;text-align:center}
+.callscr{background:#1d1714;color:#fff;border-radius:16px;padding:22px;text-align:center}
+.callscr .lbl{letter-spacing:.2em;font-size:12px;color:#d2a583}
+.callscr .nums{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:12px}
+.callscr .nums span{font-size:54px;font-weight:500;background:#2f6b52;border-radius:14px;padding:4px 18px;min-width:96px}
+@media (max-width:520px){.brand .t2,.who>span{display:none}.hwrap{gap:8px}}
+.swap{border:1px dashed var(--brand);background:none;color:var(--brand-ink);border-radius:20px;padding:3px 10px;font-size:12px}
+
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--toast);color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;z-index:60;opacity:0;visibility:hidden;transition:all .25s;max-width:calc(100% - 32px);text-align:center}
 #toast.show{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -195,7 +225,8 @@ let S, uid;
 function seed(){
   rnd = mulberry(11); uid = 1;
   const P = (id,name,cat,price,cost,stock,min,val) => ({id,name,cat,price,cost,stock,min,val:val||null});
-  S = {view:'login', role:null, tab:'resumo', cat:'Todos', cart:{}, caixa:null, pay:null,
+  S = {view:'login', role:null, tab:'resumo', cat:'Todos', cart:{}, caixa:null, pay:null, orderName:'',
+    orders:[], nextNum:1, msgs:[], balc:null,
     products:[
       P('cox','Coxinha','Salgados',700,350,24,10), P('pas','Pastel de carne','Salgados',700,300,18,10),
       P('esf','Esfiha','Salgados',600,280,20,10), P('pdq','Pão de queijo (3 un.)','Salgados',500,200,0,10),
@@ -232,7 +263,13 @@ function seed(){
   buy(12,'Atacadista','Café, açúcar, copos e guardanapos',18650,'Descartáveis e café');
   buy(19,'Salgaderia da Vila','Salgados congelados',49000,'140 salgados sortidos');
   buy(26,'Confeitaria','Bolos e brigadeiros',16800,'4 bolos, 80 brigadeiros');
+  // pedidos de exemplo no balcão (culto em andamento)
+  const ex = (name,items,status,minsAgo) => S.orders.push({id:uid++,num:S.nextNum++,name,items,status,at:new Date(Date.now()-minsAgo*60000),method:'Pix'});
+  ex('Lucas',[{pid:'cox',q:2},{pid:'ref',q:1}],'pronto',6);
+  ex('',[{pid:'hot',q:1},{pid:'suc',q:1}],'prep',4);
+  ex('Dona Lurdes',[{pid:'caf',q:2},{pid:'bol',q:1}],'novo',1);
 }
+const PREP = new Set(['cox','pas','esf','pdq','hot','caf']); // itens que o balcão prepara/esquenta
 
 /* ---------- helpers ---------- */
 const prod = id => S.products.find(p=>p.id===id);
@@ -255,12 +292,14 @@ const IC = {
   card:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>',
   cart:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 4h2l2 11h11l2-8H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>',
   box:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>',
+  bell:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 17h16M6 17v-5a6 6 0 0 1 12 0v5M12 4v2M10 20h4"/></svg>',
 };
 
 /* ---------- render ---------- */
 function render(){
   const who = document.getElementById('who'), sub = document.getElementById('sub');
-  who.innerHTML = S.role ? `<span>${S.role==='vend'?'Caixa':'Gestão'}</span><button class="btn sm" data-act="logout">Sair</button>` : '';
+  const swap = S.role==='vend' && S.caixa ? '<button class="swap" data-act="asBalc">Ver balcão (demo)</button>' : S.role==='balc' ? '<button class="swap" data-act="asVend">Ver caixa (demo)</button>' : '';
+  who.innerHTML = S.role ? `${swap}<span>${{vend:'Caixa',balc:'Balcão',gest:'Gestão'}[S.role]}</span><button class="btn sm" data-act="logout">Sair</button>` : '';
   if(S.role==='gest'){
     const al = alerts().length, conf = S.closings.filter(c=>c.status==='conferir').length;
     sub.innerHTML = [['resumo','Resumo'],['estoque','Estoque'+(al?`<span class="pill">${al}</span>`:'')],['compras','Compras'],['fech','Fechamentos'+(conf?`<span class="pill">${conf}</span>`:'')]]
@@ -268,7 +307,7 @@ function render(){
     sub.style.display='';
   } else sub.style.display='none';
   const m = document.getElementById('main');
-  m.innerHTML = S.view==='login' ? vLogin() : S.view==='abrir' ? vAbrir() : S.view==='pdv' ? vPdv() : ({resumo:vResumo,estoque:vEstoque,compras:vCompras,fech:vFech})[S.tab]();
+  m.innerHTML = S.view==='login' ? vLogin() : S.view==='abrir' ? vAbrir() : S.view==='pdv' ? vPdv() : S.view==='balcAbrir' ? vBalcAbrir() : S.view==='balcao' ? vBalcao() :({resumo:vResumo,estoque:vEstoque,compras:vCompras,fech:vFech})[S.tab]();
   renderCart();
 }
 function renderCart(){
@@ -283,6 +322,7 @@ function renderCart(){
 function vLogin(){
   return `<div class="login"><div class="hero"><img src="../apresentacao/img/logo.png" alt=""><h1>Cantina da igreja</h1><p class="muted">Vendas e estoque pelo celular</p></div>
     <button class="role" data-act="asVend"><span class="ic">${IC.cart}</span><span><b>Estou no caixa hoje</b><small>Quem vai vender neste culto</small></span></button>
+    <button class="role" data-act="asBalc"><span class="ic">${IC.bell}</span><span><b>Estou no balcão hoje</b><small>Preparo e entrega dos pedidos</small></span></button>
     <button class="role" data-act="asGest"><span class="ic">${IC.box}</span><span><b>Responsável da cantina / Tesouraria</b><small>Estoque, compras, relatórios e conferência</small></span></button>
     <a class="back" href="../">‹ Voltar ao Sistema de Gestão da Igreja</a></div>`;
 }
@@ -299,12 +339,36 @@ function vAbrir(){
 function vPdv(){
   const cx = S.caixa, sold = cx.sales.reduce((a,s)=>a+s.total,0);
   const list = S.products.filter(p=>S.cat==='Todos'||p.cat===S.cat);
-  return `<div class="shift"><div><b>${esc(cx.culto)}</b><small>${esc(cx.op)} · ${cx.sales.length} vendas · ${brl(sold)}</small></div><button class="btn sm" data-act="fechar">Fechar caixa</button></div>
+  const cnt = st => S.orders.filter(o=>o.status===st).length, msg = S.msgs.find(m=>m.to==='vend'&&!m.read);
+  return `<div class="shift"><div><b>${esc(cx.culto)}</b><small>${esc(cx.op)} · ${cx.sales.length} venda${cx.sales.length===1?'':'s'} · ${brl(sold)}</small></div><button class="btn sm" data-act="fechar">Fechar caixa</button></div>
+  ${msg?`<div class="msg">${IC.bell}<b>Balcão: ${esc(msg.text)}</b><button data-act="readMsg" data-v="${msg.id}">Ok</button></div>`:''}
+  <div class="ostrip"><span>Balcão:</span><span>${cnt('novo')} na fila</span><span>${cnt('prep')} preparando</span><span class="${cnt('pronto')?'rd':''}">${cnt('pronto')} pronto${cnt('pronto')===1?'':'s'} para entregar</span></div>
   <div class="cats">${['Todos',...Object.keys(CATS)].map(c=>`<button data-act="cat" data-v="${c}" class="${S.cat===c?'on':''}">${c}</button>`).join('')}</div>
   <div class="prods">${list.map(p=>{const q=S.cart[p.id]||0, st=status(p), left=p.stock-q;
     return `<button class="prod ${st==='low'?'low':''}" data-act="add" data-v="${p.id}" ${left<=0?'disabled':''}>
       ${q?`<span class="q num">${q}</span>`:''}<span class="nm">${esc(p.name)}</span>
       <span><span class="pr num">${brl(p.price)}</span><span class="st"><span class="dot" style="background:${CATS[p.cat]}"></span>${p.stock<=0?'Esgotado':left+' em estoque'}</span></span></button>`}).join('')}</div>`;
+}
+
+function vBalcAbrir(){
+  return `<div class="login"><div class="eyebrow">Balcão</div><h1 style="margin-bottom:6px">Quem está no balcão hoje?</h1>
+    <p class="muted" style="margin-bottom:16px">Os pedidos pagos no caixa aparecem aqui, com a senha e o que preparar.</p>
+    <form class="f card" data-form="balc"><label>Seu nome<input type="text" name="op" required value="Rute" autocomplete="name"></label>
+    <button class="btn pri big">Entrar no balcão</button></form></div>`;
+}
+const ago = d => { const m = Math.max(0, Math.round((Date.now()-d)/60000)); return m<1?'agora':m+' min'; };
+function ordCard(o){
+  const next = {novo:['ordStart','Começar preparo','btn pri'], prep:['ordReady','Pronto · chamar senha','btn ok'], pronto:['ordDone','Entregue','btn']}[o.status];
+  return `<div class="ord ${o.status}"><div class="top"><span><span class="n num">${o.num}</span> <span class="nm">${o.name?esc(o.name):''}</span></span><span class="tm">${ago(o.at)}</span></div>
+    <ul>${o.items.map(i=>`<li><b class="num">${i.q}×</b>${esc(prod(i.pid).name)}${PREP.has(i.pid)?'<span class="pp">preparar</span>':''}</li>`).join('')}</ul>
+    <button class="${next[2]}" style="width:100%" data-act="${next[0]}" data-v="${o.id}">${next[1]}</button></div>`;
+}
+function vBalcao(){
+  const col = (st,title) => { const l = S.orders.filter(o=>o.status===st).sort((a,b)=>a.num-b.num);
+    return `<div class="col"><h2>${title}<span class="c num">${l.length}</span></h2>${l.map(ordCard).join('')||'<div class="empty">Nenhum pedido</div>'}</div>`; };
+  return `<div class="head"><div><div class="eyebrow">Balcão · ${esc(S.balc||'')}</div><h1>Pedidos</h1></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="callScreen">Tela de senhas</button><button class="btn" data-act="outOf">Acabou um produto</button><button class="btn" data-act="msgCaixa">Avisar o caixa</button></div></div>
+  <div class="board">${col('novo','Na fila')}${col('prep','Preparando')}${col('pronto','Pronto para entregar')}</div>`;
 }
 
 function periodSales(){ return S.sales; }
@@ -380,7 +444,8 @@ const A = {
       <div class="total"><span>Total</span><b class="num">${brl(cartTotal())}</b></div>
       <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px"><button class="btn" data-act="clear">Limpar</button><button class="btn pri big" data-act="charge">Cobrar</button></div>`); },
   clear(){ S.cart={}; closeModal(); render(); },
-  charge(){ openModal(`<h3>Cobrar</h3><div class="total" style="border:0;padding:0;margin:6px 0 16px"><span class="muted">Total</span><b class="num">${brl(cartTotal())}</b></div>
+  charge(){ openModal(`<h3>Cobrar</h3><div class="total" style="border:0;padding:0;margin:6px 0 12px"><span class="muted">Total</span><b class="num">${brl(cartTotal())}</b></div>
+      <div class="f" style="margin-bottom:14px"><label>Nome para chamar no balcão (opcional)<input type="text" id="ordName" value="${esc(S.orderName)}" placeholder="Ex.: Pedro" autocomplete="off"></label></div>
       <div class="pays"><button class="pay" data-act="payCash">${IC.cash}Dinheiro</button><button class="pay" data-act="payPix">${IC.pix}Pix</button><button class="pay" data-act="payCard">${IC.card}Cartão</button></div>`); },
   payCash(){ S.pay={received:null}; cashModal(); },
   recv(v){ S.pay.received = v==='exato' ? cartTotal() : parseInt(v); cashModal(); },
@@ -394,12 +459,35 @@ const A = {
   finish(v){ const t = cartTotal(), lines = cartLines().map(l=>({pid:l.p.id,q:l.q,price:l.p.price,cost:l.p.cost}));
     lines.forEach(l=>prod(l.pid).stock-=l.q);
     const sale = {id:uid++,date:new Date(),culto:S.caixa.culto,op:S.caixa.op,lines,total:t,method:v};
-    S.caixa.sales.push(sale); S.cart={}; closeModal(); render();
+    S.caixa.sales.push(sale); S.cart={};
+    const o = {id:uid++,num:S.nextNum++,name:S.orderName.trim(),items:lines.map(l=>({pid:l.pid,q:l.q})),status:'novo',at:new Date(),method:v};
+    S.orders.push(o); S.orderName=''; render();
     const low = lines.map(l=>prod(l.pid)).filter(p=>status(p));
-    toast(`✓ Venda de ${brl(t)} registrada (${v})${low.length?`<br><small>⚠ ${low.map(p=>esc(p.name)).join(', ')} acabando</small>`:''}`); },
+    openModal(`<div class="done"><p class="muted">Venda de ${brl(t)} registrada (${v})</p><p style="margin-top:8px">Senha do pedido</p><div class="senha num">${o.num}</div>
+      <p class="lead">${o.name?'Para '+esc(o.name)+'. ':''}Fale a senha para a pessoa. O pedido já foi para o balcão.</p>
+      ${low.length?`<div class="diff more" style="text-align:left">⚠ ${low.map(p=>esc(p.name)).join(', ')} acabando</div>`:''}
+      <button class="btn pri big" data-act="close">Próxima venda</button></div>`); },
+  asBalc(){ closeModal(); S.role='balc'; S.view = S.balc?'balcao':'balcAbrir'; render(); scrollTo(0,0); },
+  ordStart(v){ const o=S.orders.find(x=>x.id==v); o.status='prep'; render(); },
+  ordReady(v){ const o=S.orders.find(x=>x.id==v); o.status='pronto'; render(); toast(`Senha ${o.num}${o.name?' · '+esc(o.name):''} pronta. O caixa e a tela de senhas já mostram.`); },
+  ordDone(v){ const o=S.orders.find(x=>x.id==v); o.status='entregue'; render(); toast(`Pedido ${o.num} entregue`); },
+  outOf(){ openModal(`<h3>Acabou um produto</h3><p class="lead">O caixa para de vender na hora e o responsável pela cantina é avisado.</p>
+      <form class="f" data-form="outOf"><label>Qual produto acabou?<select name="pid">${S.products.filter(p=>p.stock>0).map(p=>`<option value="${p.id}">${esc(p.name)} (${p.stock} no sistema)</option>`).join('')}</select></label>
+      <button class="btn pri big">Avisar que acabou</button></form>`); },
+  msgCaixa(){ const quick = ['Pedidos demorando uns 10 minutos','Preciso de ajuda no balcão','Acabaram os copos','Chame a próxima senha'];
+    openModal(`<h3>Avisar o caixa</h3><p class="lead">A mensagem aparece na tela de quem está vendendo.</p>
+      <div style="display:grid;gap:8px;margin-bottom:12px">${quick.map(q=>`<button class="btn" style="justify-content:flex-start" data-act="sendMsg" data-v="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+      <form class="f" data-form="msg"><label>Outra mensagem<input type="text" name="t" required placeholder="Escreva aqui"></label><button class="btn pri big">Enviar</button></form>`); },
+  sendMsg(v){ S.msgs.push({id:uid++,to:'vend',text:v,read:false}); closeModal(); toast('Aviso enviado para o caixa'); },
+  readMsg(v){ const m=S.msgs.find(x=>x.id==v); if(m) m.read=true; render(); },
+  callScreen(){ const r = S.orders.filter(o=>o.status==='pronto').sort((a,b)=>a.num-b.num);
+    openModal(`<h3>Tela de senhas</h3><p class="lead">Pode ficar aberta num celular ou tablet virado para a fila, ou numa TV se a igreja tiver.</p>
+      <div class="callscr"><div class="lbl">PEDIDOS PRONTOS</div><div class="nums num">${r.map(o=>`<span>${o.num}</span>`).join('')||'<span style="background:none;font-size:22px">Aguarde</span>'}</div></div>`); },
   fechar(){ const cx=S.caixa, by={Dinheiro:0,Pix:0,Cartão:0}; cx.sales.forEach(s=>by[s.method]+=s.total);
     const expected = cx.troco+by.Dinheiro; S.pay={expected,by};
+    const pend = S.orders.filter(o=>o.status!=='entregue').length;
     openModal(`<h3>Fechar caixa</h3><p class="lead">${esc(cx.culto)} · ${esc(cx.op)} · ${cx.sales.length} vendas</p>
+      ${pend?`<div class="diff more">⚠ ${pend} pedido${pend>1?'s':''} ainda não ${pend>1?'foram entregues':'foi entregue'} no balcão.</div>`:''}
       <div class="sum num"><div><span>Pix</span><span>${brl(by.Pix)}</span></div><div><span>Cartão</span><span>${brl(by.Cartão)}</span></div><div><span>Dinheiro das vendas</span><span>${brl(by.Dinheiro)}</span></div><div><span>Troco inicial</span><span>${brl(cx.troco)}</span></div>
       <div class="t"><span>Deve ter na gaveta</span><span>${brl(expected)}</span></div></div>
       <form class="f" data-form="fechar"><label>Quanto dinheiro você contou? (R$)<input type="number" name="counted" step="0.01" min="0" required inputmode="decimal" value="${(expected/100).toFixed(2)}"></label>
@@ -426,8 +514,9 @@ const A = {
       <button class="btn pri big">Registrar compra</button></form>`); },
   tour(){ openModal(`<h3>Como testar</h3><ol style="padding-left:20px;display:grid;gap:9px;font-size:14.5px;margin-top:10px">
       <li>Toque em <b style="font-weight:500">Estou no caixa hoje</b> e abra o caixa.</li>
-      <li>Toque nos produtos para montar a venda e depois em <b style="font-weight:500">Cobrar</b>. Teste dinheiro (com troco), Pix e cartão.</li>
-      <li>Venda alguns <b style="font-weight:500">refrigerantes</b>: o estoque é baixo e o sistema avisa.</li>
+      <li>Toque nos produtos para montar a venda e depois em <b style="font-weight:500">Cobrar</b>. Teste dinheiro (com troco), Pix e cartão. Cada venda gera uma <b style="font-weight:500">senha</b>.</li>
+      <li>Toque em <b style="font-weight:500">Ver balcão (demo)</b>: o pedido aparece na fila. Marque "Começar preparo", "Pronto" e "Entregue". No balcão, teste também <b style="font-weight:500">Acabou um produto</b> e <b style="font-weight:500">Avisar o caixa</b>.</li>
+      <li>Volte ao caixa: os avisos do balcão aparecem no topo, e o produto que acabou sai da venda.</li>
       <li>Toque em <b style="font-weight:500">Fechar caixa</b>, digite um valor contado diferente e veja a diferença.</li>
       <li>Saia e entre como <b style="font-weight:500">Responsável / Tesouraria</b>: veja o resumo, o estoque e confirme o fechamento.</li></ol>
       <button class="btn pri big" style="margin-top:14px" data-act="close">Começar</button>`); },
@@ -450,11 +539,15 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if(!el || el.disabled) return;
   const f = A[el.dataset.act]; if(f){ e.preventDefault(); f(el.dataset.v, el); }
 });
-document.addEventListener('input', e => { if(e.target.name==='counted') showDiff(S.pay.expected); });
+document.addEventListener('input', e => { if(e.target.name==='counted') showDiff(S.pay.expected); if(e.target.id==='ordName') S.orderName = e.target.value; });
 document.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target, d = Object.fromEntries(new FormData(f)), cents = v => Math.round(parseFloat(v||0)*100);
   if(f.dataset.form==='abrir'){ S.caixa = {op:d.op.trim()||'Voluntário', culto:d.culto, troco:cents(d.troco), sales:[], opened:new Date()}; S.view='pdv'; render(); toast(`Caixa aberto · ${esc(d.culto)}`); }
   if(f.dataset.form==='recv'){ S.pay.received = cents(d.v); cashModal(); }
+  if(f.dataset.form==='balc'){ S.balc = d.op.trim()||'Voluntário'; S.view='balcao'; render(); toast(`Balcão aberto · ${esc(S.balc)}`); }
+  if(f.dataset.form==='outOf'){ const p = prod(d.pid); p.stock = 0; S.msgs.push({id:uid++,to:'vend',text:`Acabou ${p.name}. Já saiu da tela de vendas.`,read:false});
+    closeModal(); render(); toast(`${esc(p.name)} marcado como esgotado. Caixa e responsável avisados.`); }
+  if(f.dataset.form==='msg'){ A.sendMsg(d.t.trim()); }
   if(f.dataset.form==='fechar'){ const cx = S.caixa, by = S.pay.by, counted = cents(d.counted), diff = counted - S.pay.expected;
     S.sales.push(...cx.sales);
     S.closings.push({id:uid++,date:new Date(2026,8,28,21),culto:cx.culto,op:cx.op,troco:cx.troco,cash:by.Dinheiro,pix:by.Pix,card:by.Cartão,expected:S.pay.expected,counted,diff,status:'conferir',note:d.note||''});
