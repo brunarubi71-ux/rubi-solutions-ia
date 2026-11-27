@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reunião da Cantina</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F4F0EB; --paper:#FFFFFF; --ink:#262320; --muted:#7A716A; --line:#E3D9CF;
+  --brand:#8D634B; --brand-deep:#5E4131; --brand-soft:#EFE4DB; --night:#241C17;
+  --ok:#2F7D5B; --ok-soft:#E3F1EA; --warn:#B26B0A; --warn-soft:#FBEFD9;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#1a1411;font-family:'Jost',system-ui,sans-serif;color:var(--ink);overflow:hidden}
+.num{font-variant-numeric:tabular-nums}
+#deck{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.slide{position:absolute;width:1280px;height:720px;background:var(--bg);padding:52px 72px;display:none;flex-direction:column;overflow:hidden;transform-origin:center center}
+.slide.on{display:flex}
+.slide.dark{background:var(--night);color:#F3EAE2}
+.eyebrow{font-size:14px;letter-spacing:.22em;text-transform:uppercase;color:var(--brand);font-weight:500;margin-bottom:10px}
+.dark .eyebrow{color:#D2A583}
+h1{font-weight:400;font-size:62px;line-height:1.06;text-wrap:balance}
+h2{font-weight:400;font-size:38px;line-height:1.12;text-wrap:balance}
+.lead{font-size:21px;color:var(--muted);margin-top:12px;line-height:1.45;font-weight:300}
+.dark .lead{color:#C9BAAD}
+.pg{position:absolute;right:28px;bottom:22px;font-size:13px;color:var(--muted);letter-spacing:.08em}
+
+/* cover */
+.cover{display:grid;grid-template-columns:1fr 320px;gap:60px;align-items:center;height:100%}
+.cover img{width:300px;height:300px;border-radius:50%;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.rule{width:64px;height:2px;background:#D2A583;margin:24px 0}
+
+/* screen slide */
+.scr{display:grid;grid-template-columns:auto 1fr;gap:56px;align-items:center;height:100%}
+.phones{display:flex;gap:18px;align-items:flex-start}
+.phone{width:290px;border-radius:30px;overflow:hidden;border:7px solid #1d1714;box-shadow:0 22px 50px rgba(40,25,15,.25);background:#fff}
+.phones.two .phone{width:250px}
+.phones.two .phone:nth-child(2){margin-top:36px}
+.phone img{display:block;width:100%}
+.what{list-style:none;display:grid;gap:8px;margin:16px 0 20px}
+.what li{font-size:18px;line-height:1.4;padding-left:22px;position:relative;color:#3b3531}
+.what li::before{content:"";position:absolute;left:0;top:9px;width:9px;height:9px;border-radius:50%;background:var(--brand)}
+.decide{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px 22px}
+.decide .h{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--warn);font-weight:600;margin-bottom:10px}
+.decide ol{list-style:none;display:grid;gap:10px}
+.decide li{display:grid;grid-template-columns:44px 1fr;gap:10px;font-size:18px;line-height:1.35}
+.decide li b{font-weight:500;color:var(--brand-deep);background:var(--brand-soft);border-radius:8px;text-align:center;height:28px;line-height:28px;font-size:15px}
+.decide li span small{display:block;font-size:14.5px;color:var(--muted)}
+
+/* flow */
+.flow{display:grid;grid-template-columns:1fr 30px 1fr 30px 1fr 30px 1fr;margin-top:44px;align-items:stretch}
+.step{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px 20px}
+.step .t{font-size:13px;letter-spacing:.18em;color:var(--brand);font-weight:600}
+.step b{display:block;font-weight:500;font-size:23px;margin:6px 0 8px}
+.step span{font-size:16px;color:var(--muted);line-height:1.4}
+.arrow{display:flex;align-items:center;justify-content:center;color:var(--brand);font-size:24px}
+.note{margin-top:30px;font-size:18px;background:var(--warn-soft);color:#6b4a10;border-radius:12px;padding:14px 18px}
+
+/* next */
+.needs{display:grid;grid-template-columns:1fr 1fr;gap:14px 28px;margin-top:30px}
+.need{display:grid;grid-template-columns:30px 1fr;gap:12px;font-size:18px;line-height:1.35}
+.need i{width:24px;height:24px;border:2px solid #D2A583;border-radius:6px;margin-top:2px}
+.need small{display:block;color:#B8A596;font-size:15px}
+
+#nav{position:fixed;bottom:14px;right:16px;display:flex;align-items:center;gap:8px;z-index:5}
+#nav button{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(20,15,12,.55);color:#fff;font-size:18px;cursor:pointer}
+#nav span{color:#cdbfb3;font-size:13px;min-width:48px;text-align:center;font-variant-numeric:tabular-nums}
+#bar{position:fixed;left:0;top:0;height:3px;background:#C69272;transition:width .3s;z-index:5}
+@media print{@page{size:1280px 720px;margin:0}body{background:none;overflow:visible}#deck{position:static;display:block}.slide{display:flex!important;position:relative;transform:none!important;break-after:page}#nav,#bar{display:none!important}}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="deck">
+
+<section class="slide dark">
+  <div class="cover"><div>
+    <div class="eyebrow">Reunião de alinhamento</div>
+    <h1>App da Cantina</h1>
+    <div class="rule"></div>
+    <p class="lead">Vamos passar tela por tela e decidir juntos como a cantina vai funcionar. Tudo o que está aqui pode mudar.</p>
+    <p style="margin-top:30px;font-size:15px;color:#B8A596;letter-spacing:.06em">Igreja do Nazareno Vila Anchieta · Rubi Solutions IA</p>
+  </div><img src="../../apresentacao/img/logo.png" alt="Logo da igreja"></div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">Como funciona</div>
+  <h2>Do pedido ao relatório, tudo no celular dos voluntários</h2>
+  <div class="flow">
+    <div class="step"><div class="t">1 · CAIXA</div><b>Vende e cobra</b><span>Comer aqui ou viagem, Pix, dinheiro ou maquininha.</span></div><div class="arrow">→</div>
+    <div class="step"><div class="t">2 · BALCÃO</div><b>Prepara e entrega</b><span>O pedido chega na hora, com mesa ou senha.</span></div><div class="arrow">→</div>
+    <div class="step"><div class="t">3 · ESTOQUE</div><b>Baixa sozinho</b><span>Compras entram pela nota fiscal do mercado.</span></div><div class="arrow">→</div>
+    <div class="step"><div class="t">4 · TESOURARIA</div><b>Confere tudo</b><span>Fechamento de cada culto e lucro do mês.</span></div>
+  </div>
+  <p class="note">No protótipo, cada pessoa vê só o que ela mesma faz no celular dela. Na versão definitiva, caixa, balcão e tesouraria veem tudo na hora.</p>
+</section>
+
+<section class="slide"><div class="scr">
+  <div class="phones"><div class="phone"><img src="telas/01-entrada.jpg" alt="Tela de entrada"></div></div>
+  <div><div class="eyebrow">Tela 1 · Entrada</div><h2>Cada um escolhe o que vai fazer no culto</h2>
+    <ul class="what"><li>Sem instalar aplicativo: abre pelo QR Code colado na cantina.</li><li>Caixa, balcão e responsável/tesouraria têm telas diferentes.</li></ul>
+    <div class="decide"><div class="h">Para decidir</div><ol>
+      <li><b>D1</b><span>Como o voluntário entra?<small>Código do dia · lista de nomes · código individual</small></span></li>
+      <li><b>D2</b><span>Quem gera e passa o código?<small>Tesouraria · responsável pela cantina</small></span></li></ol></div></div>
+</div></section>
+
+<section class="slide"><div class="scr">
+  <div class="phones"><div class="phone"><img src="telas/02-abrir-caixa.jpg" alt="Abrir caixa"></div></div>
+  <div><div class="eyebrow">Tela 2 · Abrir caixa</div><h2>Fica registrado quem cuidou do caixa em cada culto</h2>
+    <ul class="what"><li>Nome de quem vende, culto e troco inicial.</li></ul>
+    <div class="decide"><div class="h">Para decidir</div><ol>
+      <li><b>D3</b><span>Qual o troco inicial padrão e quem guarda o troco entre os cultos?</span></li>
+      <li><b>D4</b><span>A cantina abre só quarta, domingo de manhã e domingo à noite? E em eventos?</span></li>
+      <li><b>D5</b><span>Um caixa por culto ou dois em dias cheios?</span></li></ol></div></div>
+</div></section>
+
+<section class="slide"><div class="scr">
+  <div class="phones"><div class="phone"><img src="telas/03-vendas.jpg" alt="Tela de vendas"></div></div>
+  <div><div class="eyebrow">Tela 3 · Vendas</div><h2>Toca nos produtos para montar o pedido</h2>
+    <ul class="what"><li>Mostra preço e quanto tem no estoque. O que acabou fica bloqueado.</li><li>Em cima, o caixa vê como está a fila do balcão.</li></ul>
+    <div class="decide"><div class="h">Para decidir</div><ol>
+      <li><b>D6</b><span>Lista de produtos e preços atuais<small>Pedir foto do cardápio ou preencher a tabela do guia</small></span></li>
+      <li><b>D7</b><span>Quem pode mudar preços e cadastrar produtos?</span></li></ol></div></div>
+</div></section>
+
+<section class="slide"><div class="scr">
+  <div class="phones"><div class="phone"><img src="telas/04-cobrar.jpg" alt="Cobrar com comer aqui ou viagem"></div></div>
+  <div><div class="eyebrow">Tela 4 · Cobrar</div><h2>Comer aqui ou para viagem</h2>
+    <ul class="what"><li>Comer aqui: mesa e nome. O balcão leva até a mesa.</li><li>Para viagem: nome e senha para retirar no balcão.</li></ul>
+    <div class="decide"><div class="h">Para decidir</div><ol>
+      <li><b>D8</b><span>Perguntar sempre se é para comer aqui ou viagem?</span></li>
+      <li><b>D9</b><span>As mesas são numeradas? Quantas são?</span></li>
+      <li><b>D10</b><span>O nome da pessoa é obrigatório ou opcional?</span></li></ol></div></div>
+</div></section>
+
+<section class="slide"><div class="scr">
+  <div class="phones two"><div class="phone"><img src="telas/05-dinheiro.jpg" alt="Pagamento em dinheiro com troco"></div><div class="phone"><img src="telas/07-pix.jpg" alt="Pagamento por Pix"></div></div>
+  <div><div class="eyebrow">Tela 5 · Pagamento</div><h2>Dinheiro com troco calculado, Pix e maquininha</h2>
+    <ul class="what"><li>Pix: QR Code na tela, dinheiro direto na conta da igreja.</li><li>Cartão: continua na maquininha da igreja, e o voluntário confirma no app.</li></ul>
+    <div class="decide"><div class="h">Para decidir</div><ol>
+      <li><b>D11</b><span>Qual empresa e modelo da maquininha atual? Quem vê o extrato dela?</span></li>
+      <li><b>D12</b><span>Vai existir cortesia ou desconto? Quem pode dar?</span></li></ol></div></div>
+</div></section>
+
+<section class="slide"><div class="scr">
+  <div class="phones two"><div class="phone"><img src="telas/06-mesa.jpg" alt="Confirmação com mesa"></div><div class="phone"><img src="telas/08-senha.jpg" alt="Confirmação com senha"></div></div>
+  <div><div class="eyebrow">Tela 6 · Pedido feito</div><h2>Mesa ou senha, e o pedido já foi para o balcão</h2>
+    <div class="decide" style="margin-top:18px"><div class="h">Para decidir</div><ol>
+      <li><b>D13</b><span>Como chamar o pedido de viagem?<small>Senha · nome · os dois</small></span></li>
+      <li><b>D14</b><span>Ter uma tela de senhas virada para a fila (um celular apoiado)?</span></li></ol></div></div>
+</div></section>
+
+<section class="slide"><div class="scr">
+  <div class="phones"><div class="phone"><img src="telas/09-balcao.jpg" alt="Tela do balcão"></div></div>
+  <div><div class="eyebrow">Tela 7 · Balcão</div><h2>Fila de pedidos: preparando, pronto, entregue</h2>
+    <ul class="what"><li>Cada pedido mostra mesa ou viagem, nome e o que preparar.</li><li>Um toque muda a etapa.</li></ul>
+    <div class="decide"><div class="h">Para decidir</div><ol>
+      <li><b>D15</b><span>Quais produtos o balcão prepara ou esquenta?</span></li>
+      <li><b>D16</b><span>Quantas pessoas ficam no balcão? Quem leva às mesas?</span></li></ol></div></div>
+</div></section>
+
+<section class="slide"><div class="scr">
+  <div class="phones two"><div class="phone"><img src="telas/10-avisar.jpg" alt="Balcão avisando o caixa"></div><div class="phone"><img src="telas/11-aviso-caixa.jpg" alt="Aviso no caixa"></div></div>
+  <div><div class="eyebrow">Tela 8 · Avisos</div><h2>Balcão e caixa se falam pelo app</h2>
+    <ul class="what"><li>"Acabou um produto": ele sai da venda na hora.</li><li>Recados rápidos: ajuda, demora, copos.</li></ul>
+    <div class="decide"><div class="h">Para decidir</div><ol>
+      <li><b>D17</b><span>Quais recados rápidos vocês mais usariam?</span></li>
+      <li><b>D18</b><span>O responsável pela cantina também recebe o aviso de produto que acabou?</span></li></ol></div></div>
+</div></section>
+
+<section class="slide"><div class="scr">
+  <div class="phones"><div class="phone"><img src="telas/12-fechar.jpg" alt="Fechar caixa"></div></div>
+  <div><div class="eyebrow">Tela 9 · Fechar caixa</div><h2>O app diz quanto tem que ter na gaveta</h2>
+    <ul class="what"><li>O voluntário conta e digita. Diferenças ficam registradas.</li><li>Avisa se ainda tem pedido não entregue.</li></ul>
+    <div class="decide"><div class="h">Para decidir</div><ol>
+      <li><b>D19</b><span>Quem recebe o dinheiro, quando e como?<small>Fim do culto · dia seguinte · envelope lacrado</small></span></li>
+      <li><b>D20</b><span>O que fazer quando o dinheiro não bate?</span></li></ol></div></div>
+</div></section>
+
+<section class="slide"><div class="scr">
+  <div class="phones two"><div class="phone"><img src="telas/13-resumo.jpg" alt="Resumo da cantina"></div><div class="phone"><img src="telas/14-estoque.jpg" alt="Estoque"></div></div>
+  <div><div class="eyebrow">Tela 10 · Gestão</div><h2>Resumo do mês e estoque</h2>
+    <ul class="what"><li>Vendas, lucro, mais vendidos e alertas de estoque e validade.</li></ul>
+    <div class="decide"><div class="h">Para decidir</div><ol>
+      <li><b>D21</b><span>Quem pode ver os relatórios da cantina?</span></li>
+      <li><b>D22</b><span>Quando fazer a contagem inicial do estoque?</span></li>
+      <li><b>D23</b><span>Produtos comprados em fardo: quantas unidades rende cada um?</span></li></ol></div></div>
+</div></section>
+
+<section class="slide"><div class="scr">
+  <div class="phones"><div class="phone"><img src="telas/15-nota.jpg" alt="Leitura da nota fiscal"></div></div>
+  <div><div class="eyebrow">Tela 11 · Nota fiscal</div><h2>Compras entram pelo QR Code do cupom</h2>
+    <ul class="what"><li>Na primeira vez, liga cada item da nota a um produto. Depois o app lembra.</li><li>Copos e guardanapos entram só como despesa.</li></ul>
+    <div class="decide"><div class="h">Para decidir</div><ol>
+      <li><b>D24</b><span>Onde vocês compram e quem registra a compra?</span></li>
+      <li><b>D25</b><span>Pedir sempre nota com QR Code? Com CNPJ da igreja?</span></li></ol></div></div>
+</div></section>
+
+<section class="slide"><div class="scr">
+  <div class="phones"><div class="phone"><img src="telas/16-fechamentos.jpg" alt="Fechamentos para a tesouraria"></div></div>
+  <div><div class="eyebrow">Tela 12 · Tesouraria</div><h2>Confere o dinheiro de cada culto</h2>
+    <ul class="what"><li>Vê quem vendeu, Pix, cartão, dinheiro esperado e contado.</li><li>Confirma o recebimento com um toque.</li></ul>
+    <div class="decide"><div class="h">Para decidir</div><ol>
+      <li><b>D26</b><span>A cantina tem caixa separado ou entra no caixa geral?</span></li>
+      <li><b>D27</b><span>Para onde vai o lucro da cantina?</span></li></ol></div></div>
+</div></section>
+
+<section class="slide dark">
+  <div class="eyebrow">Próximos passos</div>
+  <h2>O que precisamos de vocês para terminar o app</h2>
+  <div class="needs">
+    <div class="need"><i></i><span>Lista de produtos com preço de venda e de custo<small>Responsável pela cantina</small></span></div>
+    <div class="need"><i></i><span>Contagem do estoque atual<small>Responsável pela cantina</small></span></div>
+    <div class="need"><i></i><span>Uma nota fiscal de compra recente, para testar a leitura<small>Responsável pela cantina</small></span></div>
+    <div class="need"><i></i><span>Nome e WhatsApp do responsável e da tesouraria<small>Tesouraria</small></span></div>
+    <div class="need"><i></i><span>CNPJ e conta Santander onde o dinheiro deve cair<small>Tesouraria</small></span></div>
+    <div class="need"><i></i><span>Empresa e modelo da maquininha<small>Tesouraria</small></span></div>
+    <div class="need"><i></i><span>Teste da internet na cantina em dia de culto<small>Quem estiver no próximo culto</small></span></div>
+    <div class="need"><i></i><span>Data do primeiro teste real e quem participa<small>Todos</small></span></div>
+  </div>
+  <p class="lead" style="margin-top:28px;font-size:18px">Ninguém precisa enviar senha de banco ou da maquininha.</p>
+</section>
+
+</div>
+<div id="nav"><button id="prev" aria-label="Slide anterior">‹</button><span id="count">1 / 1</span><button id="next" aria-label="Próximo slide">›</button></div>
+<script>
+const slides = [...document.querySelectorAll('.slide')];
+let cur = 0;
+try { const h = parseInt(location.hash.replace('#','')); if(h>0 && h<=slides.length) cur = h-1; } catch(e){}
+function fit(){ const s = Math.min(innerWidth/1280, innerHeight/720); slides.forEach(el => el.style.transform = `scale(${s})`); }
+function show(i){
+  cur = Math.max(0, Math.min(slides.length-1, i));
+  slides.forEach((s,k)=>s.classList.toggle('on', k===cur));
+  document.getElementById('count').textContent = `${cur+1} / ${slides.length}`;
+  document.getElementById('bar').style.width = ((cur+1)/slides.length*100)+'%';
+  try { history.replaceState(null,'','#'+(cur+1)); } catch(e){}
+}
+addEventListener('resize', fit);
+addEventListener('keydown', e => {
+  if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){ e.preventDefault(); show(cur+1); }
+  if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){ e.preventDefault(); show(cur-1); }
+});
+document.getElementById('next').onclick = e => { e.stopPropagation(); show(cur+1); };
+document.getElementById('prev').onclick = e => { e.stopPropagation(); show(cur-1); };
+document.getElementById('deck').addEventListener('click', e => show(e.clientX > innerWidth/3 ? cur+1 : cur-1));
+let tx = null;
+addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, {passive:true});
+addEventListener('touchend', e => { if(tx===null) return; const dx = e.changedTouches[0].clientX - tx; if(Math.abs(dx) > 40) show(dx<0 ? cur+1 : cur-1); tx = null; });
+fit(); show(cur);
+</script>
+</body>
+</html>
