@@ -187,6 +187,9 @@ select,input[type=text],input[type=number],input[type=date]{border:1px solid var
 .callscr .nums{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:12px}
 .callscr .nums span{font-size:54px;font-weight:500;background:#2f6b52;border-radius:14px;padding:4px 18px;min-width:96px}
 @media (max-width:520px){.brand .t2,.who>span{display:none}.hwrap{gap:8px}}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
+.seg button{border:0;background:none;border-radius:9px;padding:10px;font-size:15px}
+.seg button.on{background:var(--brand);color:#fff;font-weight:500}
 .swap{border:1px dashed var(--brand);background:none;color:var(--brand-ink);border-radius:20px;padding:3px 10px;font-size:12px}
 
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--toast);color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;z-index:60;opacity:0;visibility:hidden;transition:all .25s;max-width:calc(100% - 32px);text-align:center}
@@ -225,7 +228,7 @@ let S, uid;
 function seed(){
   rnd = mulberry(11); uid = 1;
   const P = (id,name,cat,price,cost,stock,min,val) => ({id,name,cat,price,cost,stock,min,val:val||null});
-  S = {view:'login', role:null, tab:'resumo', cat:'Todos', cart:{}, caixa:null, pay:null, orderName:'',
+  S = {view:'login', role:null, tab:'resumo', cat:'Todos', cart:{}, caixa:null, pay:null, orderName:'', otype:'aqui', orderMesa:'', nf:null,
     orders:[], nextNum:1, msgs:[], balc:null,
     products:[
       P('cox','Coxinha','Salgados',700,350,24,10), P('pas','Pastel de carne','Salgados',700,300,18,10),
@@ -264,10 +267,10 @@ function seed(){
   buy(19,'Salgaderia da Vila','Salgados congelados',49000,'140 salgados sortidos');
   buy(26,'Confeitaria','Bolos e brigadeiros',16800,'4 bolos, 80 brigadeiros');
   // pedidos de exemplo no balcão (culto em andamento)
-  const ex = (name,items,status,minsAgo) => S.orders.push({id:uid++,num:S.nextNum++,name,items,status,at:new Date(Date.now()-minsAgo*60000),method:'Pix'});
-  ex('Lucas',[{pid:'cox',q:2},{pid:'ref',q:1}],'pronto',6);
-  ex('',[{pid:'hot',q:1},{pid:'suc',q:1}],'prep',4);
-  ex('Dona Lurdes',[{pid:'caf',q:2},{pid:'bol',q:1}],'novo',1);
+  const ex = (name,type,mesa,items,status,minsAgo) => S.orders.push({id:uid++,num:S.nextNum++,name,type,mesa,items,status,at:new Date(Date.now()-minsAgo*60000),method:'Pix'});
+  ex('Lucas','viagem','',[{pid:'cox',q:2},{pid:'ref',q:1}],'pronto',6);
+  ex('Pr. Marcos','aqui','3',[{pid:'hot',q:1},{pid:'suc',q:1}],'prep',4);
+  ex('Dona Lurdes','aqui','7',[{pid:'caf',q:2},{pid:'bol',q:1}],'novo',1);
 }
 const PREP = new Set(['cox','pas','esf','pdq','hot','caf']); // itens que o balcão prepara/esquenta
 
@@ -358,8 +361,10 @@ function vBalcAbrir(){
 }
 const ago = d => { const m = Math.max(0, Math.round((Date.now()-d)/60000)); return m<1?'agora':m+' min'; };
 function ordCard(o){
-  const next = {novo:['ordStart','Começar preparo','btn pri'], prep:['ordReady','Pronto · chamar senha','btn ok'], pronto:['ordDone','Entregue','btn']}[o.status];
+  const where = o.mesa ? `Levar à mesa ${esc(o.mesa)}` : 'Chamar senha';
+  const next = {novo:['ordStart','Começar preparo','btn pri'], prep:['ordReady','Pronto · '+where.toLowerCase(),'btn ok'], pronto:['ordDone','Entregue','btn']}[o.status];
   return `<div class="ord ${o.status}"><div class="top"><span><span class="n num">${o.num}</span> <span class="nm">${o.name?esc(o.name):''}</span></span><span class="tm">${ago(o.at)}</span></div>
+    <div style="margin-top:4px"><span class="badge ${o.mesa?'b-ok':'b-muted'}">${o.mesa?'Comer aqui · Mesa '+esc(o.mesa):'Para viagem · retirar no balcão'}</span></div>
     <ul>${o.items.map(i=>`<li><b class="num">${i.q}×</b>${esc(prod(i.pid).name)}${PREP.has(i.pid)?'<span class="pp">preparar</span>':''}</li>`).join('')}</ul>
     <button class="${next[2]}" style="width:100%" data-act="${next[0]}" data-v="${o.id}">${next[1]}</button></div>`;
 }
@@ -403,7 +408,7 @@ function vResumo(){
 }
 function vEstoque(){
   return `<div class="head"><div><div class="eyebrow">Cantina</div><h1>Estoque</h1><p class="muted" style="font-size:14px">Cada venda dá baixa sozinha. Toque num produto para ajustar.</p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="newProd">+ Produto</button><button class="btn pri" data-act="newBuy">+ Registrar compra</button></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="newProd">+ Produto</button><button class="btn" data-act="newBuy">+ Compra manual</button><button class="btn pri" data-act="nfScan">Escanear nota fiscal</button></div></div>
   <div class="card"><div class="tscroll"><table><thead><tr><th>Produto</th><th class="r">Estoque</th><th class="r">Custo</th><th class="r">Venda</th><th class="r">Lucro/un.</th><th>Situação</th></tr></thead><tbody>
   ${S.products.map(p=>{const st=status(p), v=p.val?daysTo(p.val):null;return `<tr class="click" data-act="adjust" data-v="${p.id}"><td><span style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:${CATS[p.cat]}"></span>${esc(p.name)}</span></td>
     <td class="r num">${p.stock} <span class="muted" style="font-size:12px">/ mín. ${p.min}</span></td><td class="r num">${brl(p.cost)}</td><td class="r num">${brl(p.price)}</td><td class="r num" style="color:var(--ok)">${brl(p.price-p.cost)}</td>
@@ -412,7 +417,7 @@ function vEstoque(){
 }
 function vCompras(){
   const tot = S.purchases.reduce((a,p)=>a+p.total,0);
-  return `<div class="head"><div><div class="eyebrow">Cantina</div><h1>Compras</h1><p class="muted" style="font-size:14px">Cada compra aumenta o estoque e vira despesa da cantina para a tesouraria.</p></div><button class="btn pri" data-act="newBuy">+ Registrar compra</button></div>
+  return `<div class="head"><div><div class="eyebrow">Cantina</div><h1>Compras</h1><p class="muted" style="font-size:14px">Cada compra aumenta o estoque e vira despesa da cantina para a tesouraria.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="newBuy">+ Compra manual</button><button class="btn pri" data-act="nfScan">Escanear nota fiscal</button></div></div>
   <div class="kpis"><div class="kpi"><div class="l">Gasto em compras no mês</div><div class="v num">${brl(tot)}</div><div class="s">${S.purchases.length} compras, todas com nota</div></div></div>
   <div class="card"><div class="tscroll"><table><thead><tr><th>Data</th><th>Onde</th><th>O quê</th><th class="r">Valor</th><th>Nota</th></tr></thead><tbody>
   ${S.purchases.slice().sort((a,b)=>b.date-a.date).map(p=>`<tr><td class="num">${fd(p.date)}</td><td>${esc(p.who)}</td><td>${esc(p.desc)}<div class="muted" style="font-size:12px">${esc(p.items)}</div></td><td class="r num">${brl(p.total)}</td><td>${p.receipt?'<span class="badge b-ok">Anexada</span>':'<span class="badge b-warn">Falta</span>'}</td></tr>`).join('')}
@@ -445,7 +450,9 @@ const A = {
       <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px"><button class="btn" data-act="clear">Limpar</button><button class="btn pri big" data-act="charge">Cobrar</button></div>`); },
   clear(){ S.cart={}; closeModal(); render(); },
   charge(){ openModal(`<h3>Cobrar</h3><div class="total" style="border:0;padding:0;margin:6px 0 12px"><span class="muted">Total</span><b class="num">${brl(cartTotal())}</b></div>
-      <div class="f" style="margin-bottom:14px"><label>Nome para chamar no balcão (opcional)<input type="text" id="ordName" value="${esc(S.orderName)}" placeholder="Ex.: Pedro" autocomplete="off"></label></div>
+      <div class="seg"><button data-act="otype" data-v="aqui" class="${S.otype==='aqui'?'on':''}">Comer aqui</button><button data-act="otype" data-v="viagem" class="${S.otype==='viagem'?'on':''}">Para viagem</button></div>
+      <div class="f" style="margin-bottom:14px"><div class="${S.otype==='aqui'?'row2':''}">${S.otype==='aqui'?`<label>Mesa<input type="number" id="ordMesa" min="1" inputmode="numeric" value="${esc(S.orderMesa)}" placeholder="Nº"></label>`:''}
+      <label>Nome da pessoa<input type="text" id="ordName" value="${esc(S.orderName)}" placeholder="Ex.: Pedro" autocomplete="off"></label></div></div>
       <div class="pays"><button class="pay" data-act="payCash">${IC.cash}Dinheiro</button><button class="pay" data-act="payPix">${IC.pix}Pix</button><button class="pay" data-act="payCard">${IC.card}Cartão</button></div>`); },
   payCash(){ S.pay={received:null}; cashModal(); },
   recv(v){ S.pay.received = v==='exato' ? cartTotal() : parseInt(v); cashModal(); },
@@ -460,16 +467,32 @@ const A = {
     lines.forEach(l=>prod(l.pid).stock-=l.q);
     const sale = {id:uid++,date:new Date(),culto:S.caixa.culto,op:S.caixa.op,lines,total:t,method:v};
     S.caixa.sales.push(sale); S.cart={};
-    const o = {id:uid++,num:S.nextNum++,name:S.orderName.trim(),items:lines.map(l=>({pid:l.pid,q:l.q})),status:'novo',at:new Date(),method:v};
-    S.orders.push(o); S.orderName=''; render();
+    const mesa = S.otype==='aqui' ? String(S.orderMesa).trim() : '';
+    const o = {id:uid++,num:S.nextNum++,name:S.orderName.trim(),type:S.otype,mesa,items:lines.map(l=>({pid:l.pid,q:l.q})),status:'novo',at:new Date(),method:v};
+    S.orders.push(o); S.orderName=''; S.orderMesa=''; render();
     const low = lines.map(l=>prod(l.pid)).filter(p=>status(p));
-    openModal(`<div class="done"><p class="muted">Venda de ${brl(t)} registrada (${v})</p><p style="margin-top:8px">Senha do pedido</p><div class="senha num">${o.num}</div>
-      <p class="lead">${o.name?'Para '+esc(o.name)+'. ':''}Fale a senha para a pessoa. O pedido já foi para o balcão.</p>
+    openModal(`<div class="done"><p class="muted">Venda de ${brl(t)} registrada (${v})</p>
+      ${o.mesa?`<p style="margin-top:8px">Comer aqui</p><div class="senha num">Mesa ${esc(o.mesa)}</div><p class="lead">${o.name?esc(o.name)+' · ':''}O balcão leva o pedido até a mesa.</p>`
+      :`<p style="margin-top:8px">${o.type==='viagem'?'Para viagem · ':''}Senha do pedido</p><div class="senha num">${o.num}</div><p class="lead">${o.name?'Para '+esc(o.name)+'. ':''}Fale a senha para a pessoa retirar no balcão.</p>`}
       ${low.length?`<div class="diff more" style="text-align:left">⚠ ${low.map(p=>esc(p.name)).join(', ')} acabando</div>`:''}
       <button class="btn pri big" data-act="close">Próxima venda</button></div>`); },
   asBalc(){ closeModal(); S.role='balc'; S.view = S.balc?'balcao':'balcAbrir'; render(); scrollTo(0,0); },
   ordStart(v){ const o=S.orders.find(x=>x.id==v); o.status='prep'; render(); },
-  ordReady(v){ const o=S.orders.find(x=>x.id==v); o.status='pronto'; render(); toast(`Senha ${o.num}${o.name?' · '+esc(o.name):''} pronta. O caixa e a tela de senhas já mostram.`); },
+  ordReady(v){ const o=S.orders.find(x=>x.id==v); o.status='pronto'; render(); toast(o.mesa?`Pedido pronto · levar à mesa ${esc(o.mesa)}${o.name?' ('+esc(o.name)+')':''}`:`Senha ${o.num}${o.name?' · '+esc(o.name):''} pronta. O caixa e a tela de senhas já mostram.`); },
+  otype(v){ S.otype=v; A.charge(); },
+  nfScan(){ openModal(`<h3>Escanear nota fiscal</h3><p class="lead">Aponte a câmera para o QR Code impresso no cupom do mercado.</p>
+      <div class="callscr" style="padding:40px 20px"><div class="lbl">CÂMERA</div><p style="margin-top:10px;color:#cdbfb3;font-size:14px">Na versão real, a câmera do celular abre aqui.</p></div>
+      <button class="btn pri big" style="margin-top:12px" data-act="nfRead">Simular leitura da nota (demo)</button>`); },
+  nfRead(){ S.nf = {store:'Atacadista da Vila', date:'26/11/2026', items:[
+      {desc:'REFRIG COCA LT 350ML',q:24,total:7920,map:'ref',known:true},
+      {desc:'AGUA MIN S/GAS 500ML',q:24,total:2880,map:'agu',known:true},
+      {desc:'SUCO UVA INTEGRAL 300ML',q:12,total:5400,map:'',known:false},
+      {desc:'COPO DESC 200ML C/100',q:2,total:1190,map:'_desp',known:true}]};
+    const it = S.nf.items, tot = it.reduce((a,i)=>a+i.total,0);
+    openModal(`<h3>Nota lida · ${S.nf.store}</h3><p class="lead">${S.nf.date} · ${it.length} itens · ${brl(tot)}. Confira a qual produto da cantina cada item corresponde.</p>
+      <form class="f" data-form="nf">${it.map((i,k)=>`<label style="color:var(--ink)"><span><b style="font-weight:500">${esc(i.desc)}</b> <span class="muted num">${i.q} un · ${brl(i.total)}</span>${i.known?' <span class="badge b-ok">lembrado</span>':' <span class="badge b-warn">novo, escolha</span>'}</span>
+        <select name="m${k}" ${i.known?'':'required'}><option value="">Escolha…</option>${S.products.map(p=>`<option value="${p.id}" ${i.map===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}<option value="_desp" ${i.map==='_desp'?'selected':''}>Não é produto de venda (só despesa)</option></select></label>`).join('')}
+      <button class="btn pri big">Lançar no estoque e nas despesas</button></form>`); },
   ordDone(v){ const o=S.orders.find(x=>x.id==v); o.status='entregue'; render(); toast(`Pedido ${o.num} entregue`); },
   outOf(){ openModal(`<h3>Acabou um produto</h3><p class="lead">O caixa para de vender na hora e o responsável pela cantina é avisado.</p>
       <form class="f" data-form="outOf"><label>Qual produto acabou?<select name="pid">${S.products.filter(p=>p.stock>0).map(p=>`<option value="${p.id}">${esc(p.name)} (${p.stock} no sistema)</option>`).join('')}</select></label>
@@ -480,9 +503,9 @@ const A = {
       <form class="f" data-form="msg"><label>Outra mensagem<input type="text" name="t" required placeholder="Escreva aqui"></label><button class="btn pri big">Enviar</button></form>`); },
   sendMsg(v){ S.msgs.push({id:uid++,to:'vend',text:v,read:false}); closeModal(); toast('Aviso enviado para o caixa'); },
   readMsg(v){ const m=S.msgs.find(x=>x.id==v); if(m) m.read=true; render(); },
-  callScreen(){ const r = S.orders.filter(o=>o.status==='pronto').sort((a,b)=>a.num-b.num);
+  callScreen(){ const r = S.orders.filter(o=>o.status==='pronto'&&!o.mesa).sort((a,b)=>a.num-b.num);
     openModal(`<h3>Tela de senhas</h3><p class="lead">Pode ficar aberta num celular ou tablet virado para a fila, ou numa TV se a igreja tiver.</p>
-      <div class="callscr"><div class="lbl">PEDIDOS PRONTOS</div><div class="nums num">${r.map(o=>`<span>${o.num}</span>`).join('')||'<span style="background:none;font-size:22px">Aguarde</span>'}</div></div>`); },
+      <div class="callscr"><div class="lbl">PRONTOS PARA RETIRAR</div><div class="nums num">${r.map(o=>`<span>${o.num}</span>`).join('')||'<span style="background:none;font-size:22px">Aguarde</span>'}</div></div>`); },
   fechar(){ const cx=S.caixa, by={Dinheiro:0,Pix:0,Cartão:0}; cx.sales.forEach(s=>by[s.method]+=s.total);
     const expected = cx.troco+by.Dinheiro; S.pay={expected,by};
     const pend = S.orders.filter(o=>o.status!=='entregue').length;
@@ -514,11 +537,11 @@ const A = {
       <button class="btn pri big">Registrar compra</button></form>`); },
   tour(){ openModal(`<h3>Como testar</h3><ol style="padding-left:20px;display:grid;gap:9px;font-size:14.5px;margin-top:10px">
       <li>Toque em <b style="font-weight:500">Estou no caixa hoje</b> e abra o caixa.</li>
-      <li>Toque nos produtos para montar a venda e depois em <b style="font-weight:500">Cobrar</b>. Teste dinheiro (com troco), Pix e cartão. Cada venda gera uma <b style="font-weight:500">senha</b>.</li>
+      <li>Toque nos produtos para montar a venda e depois em <b style="font-weight:500">Cobrar</b>. Escolha <b style="font-weight:500">Comer aqui</b> (com mesa e nome) ou <b style="font-weight:500">Para viagem</b> (com senha). Teste dinheiro (com troco), Pix e cartão.</li>
       <li>Toque em <b style="font-weight:500">Ver balcão (demo)</b>: o pedido aparece na fila. Marque "Começar preparo", "Pronto" e "Entregue". No balcão, teste também <b style="font-weight:500">Acabou um produto</b> e <b style="font-weight:500">Avisar o caixa</b>.</li>
       <li>Volte ao caixa: os avisos do balcão aparecem no topo, e o produto que acabou sai da venda.</li>
       <li>Toque em <b style="font-weight:500">Fechar caixa</b>, digite um valor contado diferente e veja a diferença.</li>
-      <li>Saia e entre como <b style="font-weight:500">Responsável / Tesouraria</b>: veja o resumo, o estoque e confirme o fechamento.</li></ol>
+      <li>Saia e entre como <b style="font-weight:500">Responsável / Tesouraria</b>: veja o resumo e confirme o fechamento. Em <b style="font-weight:500">Compras</b>, teste <b style="font-weight:500">Escanear nota fiscal</b>.</li></ol>
       <button class="btn pri big" style="margin-top:14px" data-act="close">Começar</button>`); },
   reset(){ seed(); closeModal(); render(); toast('Demonstração reiniciada'); },
   close(){ closeModal(); },
@@ -539,7 +562,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if(!el || el.disabled) return;
   const f = A[el.dataset.act]; if(f){ e.preventDefault(); f(el.dataset.v, el); }
 });
-document.addEventListener('input', e => { if(e.target.name==='counted') showDiff(S.pay.expected); if(e.target.id==='ordName') S.orderName = e.target.value; });
+document.addEventListener('input', e => { if(e.target.name==='counted') showDiff(S.pay.expected); if(e.target.id==='ordName') S.orderName = e.target.value; if(e.target.id==='ordMesa') S.orderMesa = e.target.value; });
 document.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target, d = Object.fromEntries(new FormData(f)), cents = v => Math.round(parseFloat(v||0)*100);
   if(f.dataset.form==='abrir'){ S.caixa = {op:d.op.trim()||'Voluntário', culto:d.culto, troco:cents(d.troco), sales:[], opened:new Date()}; S.view='pdv'; render(); toast(`Caixa aberto · ${esc(d.culto)}`); }
@@ -548,6 +571,10 @@ document.addEventListener('submit', e => {
   if(f.dataset.form==='outOf'){ const p = prod(d.pid); p.stock = 0; S.msgs.push({id:uid++,to:'vend',text:`Acabou ${p.name}. Já saiu da tela de vendas.`,read:false});
     closeModal(); render(); toast(`${esc(p.name)} marcado como esgotado. Caixa e responsável avisados.`); }
   if(f.dataset.form==='msg'){ A.sendMsg(d.t.trim()); }
+  if(f.dataset.form==='nf'){ let n=0, tot=0;
+    S.nf.items.forEach((i,k)=>{ const m = d['m'+k]; tot += i.total; if(m && m!=='_desp'){ prod(m).stock += i.q; n += i.q; } });
+    S.purchases.push({id:uid++,date:new Date(2026,10,26),who:S.nf.store+' (nota lida)',desc:'Compra pela nota fiscal',total:tot,items:S.nf.items.length+' itens · '+n+' un. no estoque',receipt:true});
+    S.nf=null; closeModal(); render(); toast(`Nota lançada: ${n} unidades no estoque e ${brl(tot)} em despesas da cantina`); }
   if(f.dataset.form==='fechar'){ const cx = S.caixa, by = S.pay.by, counted = cents(d.counted), diff = counted - S.pay.expected;
     S.sales.push(...cx.sales);
     S.closings.push({id:uid++,date:new Date(2026,8,28,21),culto:cx.culto,op:cx.op,troco:cx.troco,cash:by.Dinheiro,pix:by.Pix,card:by.Cartão,expected:S.pay.expected,counted,diff,status:'conferir',note:d.note||''});
