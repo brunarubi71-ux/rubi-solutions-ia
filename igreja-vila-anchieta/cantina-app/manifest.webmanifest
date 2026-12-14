@@ -1,0 +1,11 @@
+{
+  "name": "Cantina Vila Anchieta",
+  "short_name": "Cantina",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F4F0EB",
+  "theme_color": "#8D634B",
+  "lang": "pt-BR",
+  "icons": [{ "src": "icone.png", "sizes": "240x240", "type": "image/png", "purpose": "any" }]
+}
