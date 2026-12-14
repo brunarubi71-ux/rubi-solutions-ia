@@ -435,6 +435,8 @@ function vAdm() {
 const A_ = S.adm;
 function carregar(chave, fn) { if (A_[chave] === undefined) { A_[chave] = null; fn().then(v => { A_[chave] = v; if (S.view === 'adm') render(); }).catch(e => { A_[chave] = { erro: msgErro(e) }; if (S.view === 'adm') render(); }); } return A_[chave]; }
 const recarregar = (...ks) => { ks.forEach(k => delete A_[k]); render(); };
+// dados da Adm são buscados de novo a cada troca de aba, para não mostrar números antigos
+function limparCacheAdm() { Object.keys(A_).forEach(k => { if (/^(rel:|cx:|esc:|compras$|produtos$|aniv$|adms$)/.test(k)) delete A_[k]; }); }
 const loading = '<div class="loading">Carregando…</div>';
 
 function periodo() { const p = A_.per || { de: hoje(), ate: hoje(), tipo: 'hoje' }; A_.per = p; return p; }
@@ -448,7 +450,7 @@ function admRelatorio() {
   });
   const sel = `<div class="row" style="margin-bottom:12px">${[['hoje', 'Hoje'], ['7', 'Últimos 7 dias'], ['mes', 'Este mês']].map(([k, l]) => `<button class="btn sm ${p.tipo === k ? 'pri' : ''}" data-act="per" data-v="${k}">${l}</button>`).join('')}
     <label class="row" style="gap:6px;font-size:14px">De <input type="date" id="perDe" value="${p.de}" style="width:auto;padding:6px 8px"></label><label class="row" style="gap:6px;font-size:14px">até <input type="date" id="perAte" value="${p.ate}" style="width:auto;padding:6px 8px"></label></div>`;
-  const head = `<div class="head"><div><div class="eyebrow">Relatório de vendas</div><h1>${p.de === p.ate ? fdataLonga(p.de) : fdata(p.de) + ' a ' + fdata(p.ate)}</h1></div>${d && !d.erro ? '<button class="btn sm" data-act="csvRel">Baixar planilha</button>' : ''}</div>${sel}`;
+  const head = `<div class="head"><div><div class="eyebrow">Relatório de vendas</div><h1>${p.de === p.ate ? fdataLonga(p.de) : fdata(p.de) + ' a ' + fdata(p.ate)}</h1></div><div class="row"><button class="btn sm" data-act="atualizar">Atualizar</button>${d && !d.erro ? '<button class="btn sm" data-act="csvRel">Baixar planilha</button>' : ''}</div></div>${sel}`;
   if (!d) return head + loading; if (d.erro) return head + `<p class="err">${esc(d.erro)}</p>`;
   const vendas = d.ped.filter(o => o.pagamento !== 'visitante');
   const soma = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
@@ -624,8 +626,9 @@ const ACT = {
     const vs = (S.caixa.vendas || []).slice(0, 30);
     openModal(`<h3>Seus pedidos</h3><p class="lead">${esc(S.caixa.operador)} · ${vs.length} últimos</p>${vs.map(v => `<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span><b style="font-weight:500" class="num">${v.numero ?? '—'}</b> ${esc(v.cliente)} <span class="muted" style="font-size:13px">${v.tipo === 'aqui' ? (v.mesa ? 'mesa ' + v.mesa : 'aqui') : 'viagem'} · ${fhora(v.hora)}</span></span><span class="num">${brl(v.total)} ${v.pendente ? '<span class="badge b-warn">a enviar</span>' : ''}</span></div>`).join('') || '<p class="muted">Nenhum pedido ainda.</p>'}`);
   },
-  admTab(v) { S.admTab = v; render(); scrollTo(0, 0); },
-  per(v) { const p = periodo(); const h = hoje(); p.tipo = v; p.ate = h; if (v === 'hoje') p.de = h; else if (v === '7') { const d = new Date(h + 'T12:00:00'); d.setDate(d.getDate() - 6); p.de = d.toISOString().slice(0, 10); } else p.de = h.slice(0, 8) + '01'; render(); },
+  admTab(v) { limparCacheAdm(); S.admTab = v; render(); scrollTo(0, 0); },
+  atualizar() { limparCacheAdm(); render(); },
+  per(v) { limparCacheAdm(); const p = periodo(); const h = hoje(); p.tipo = v; p.ate = h; if (v === 'hoje') p.de = h; else if (v === '7') { const d = new Date(h + 'T12:00:00'); d.setDate(d.getDate() - 6); p.de = d.toISOString().slice(0, 10); } else p.de = h.slice(0, 8) + '01'; render(); },
   csvRel() {
     const { porDia, porProd } = A_._csv; const p = periodo();
     const rows = [['Dia', 'Pedidos', 'Dinheiro', 'Pix', 'Cartão', 'Total', 'Visitantes (valor)', 'Descontos', 'Custo', 'Lucro']];
@@ -733,7 +736,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.dodia) { const s = new Set(S._doDiaSel || []); t.checked ? s.add(t.dataset.dodia) : s.delete(t.dataset.dodia); S._doDiaSel = [...s]; }
-  if (t.id === 'perDe' || t.id === 'perAte') { const p = periodo(); p.tipo = 'outro'; if (t.id === 'perDe') p.de = t.value; else p.ate = t.value; if (p.de > p.ate) p.ate = p.de; render(); }
+  if (t.id === 'perDe' || t.id === 'perAte') { limparCacheAdm(); const p = periodo(); p.tipo = 'outro'; if (t.id === 'perDe') p.de = t.value; else p.ate = t.value; if (p.de > p.ate) p.ate = p.de; render(); }
   if (t.id === 'diaCx') { A_.diaCx = t.value; render(); }
   if (t.id === 'mesEsc') { A_.mesEsc = t.value; render(); }
 });

@@ -196,3 +196,7 @@ create policy "admin ajustes" on public.ajustes_estoque for all to authenticated
 
 -- tempo real
 alter publication supabase_realtime add table public.products, public.produtos_do_dia, public.pedidos, public.pedido_itens, public.caixas;
+
+-- 2026-12-14: my_role só para usuários logados
+revoke all on function public.my_role() from public, anon;
+grant execute on function public.my_role() to authenticated;
